@@ -1,0 +1,43 @@
+# Vizr MCP
+
+通过 MCP 给编程助手提供截图、录屏和逐帧对比。适合排查弹窗动画、输入框跳动、菜单状态和短暂闪烁。Vizr 在本机处理视频，无需独立视觉模型或 API Key。图片会交给宿主客户端，可能由其发送给模型，请避开敏感区域。
+
+## 安装
+
+准备 Node.js 18 以上版本、FFmpeg 和 ffprobe，推荐 FFmpeg 6 以上。macOS 还需要 Xcode Command Line Tools 和终端或宿主的屏幕录制权限。
+
+```sh
+npm ci
+npm run build
+```
+
+按 [MCP 配置示例](README.md#mcp-configuration) 填入 dist/index.js 的绝对路径。重启宿主后可以调用 doctor 检查依赖。
+
+## 采集
+
+可以直接告诉编程助手「用 Vizr 录制这块区域，等我切换到模拟器后再开始。请重点看键盘弹出时输入框有没有反向移动。」
+
+在 macOS 上调用 record 或 screenshot，设置 waitForTrigger 为 true。框选完即可切换应用。以下快捷键均需同时按住 **Control 和 Option**。
+
+| 按键 | 操作 |
+| --- | --- |
+| V | 触发截图、开始或停止录制 |
+| P | 暂停或继续 |
+| M | 标记此刻，返回近似秒数 |
+| Escape | 取消 |
+
+框选时单按 Escape 即可取消。录制时也可以点击红色浮窗停止，空间不足时使用菜单栏。录制最长 10 分钟，含准备和暂停共 800 秒超时。截图等待上限约 170 秒。部分系统快捷键可能冲突。
+
+- delaySeconds 支持延时 0 到 30 秒。配合等待触发时，从触发后开始计时。
+- reuseRegion 复用当前服务进程内上次成功框选的区域。切换应用后请确认相同位置没有敏感内容。
+- screenshot 的 count 支持同一区域连拍 1 到 6 张，每次重复触发或延时。window 为 true 时单次选窗口截图。
+- 当前以 macOS 主屏为主。Windows 仅支持主屏截图和定时桌面录制，尚未实机验证。
+
+## 逐帧分析
+
+1. 调用 video_inspect，传入 videoPath。overview 逐帧扫描缩略图，返回变化区间和短暂恢复候选。
+2. 对重点时刻用 frames 模式，start 和 end 以首帧为零点，单位为秒。省略 end 查看单帧。结果有 nextStart 时用它翻页。
+3. 用 region 指定局部区域，坐标从画面左上角起算，单位为原图像素。compare 模式只查看开始和结束两帧。
+4. 核对图片、时间戳、中心颜色、变化边界和整体位移。变化边界相对于返回图片。结合设备缩放比例换算设计尺寸。像素变化无法单独证明应用掉帧。
+
+[完整参数示例](README.md#inspect-a-recording) · [MIT 许可证](LICENSE)

@@ -1,0 +1,50 @@
+{
+  "name": "vizr-mcp",
+  "version": "0.1.0",
+  "description": "Visual context MCP server for AI coding tools — screenshot, screen recording, and frame analysis",
+  "type": "module",
+  "bin": {
+    "vizr-mcp": "./dist/index.js"
+  },
+  "files": [
+    "dist/**/*",
+    "src/**/*",
+    "scripts/**/*",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "postbuild": "node scripts/postbuild.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run build && node --test tests/*.test.mjs",
+    "prepack": "npm run build",
+    "dev": "tsc --watch",
+    "start": "node dist/index.js"
+  },
+  "keywords": [
+    "mcp",
+    "screenshot",
+    "screen-recording",
+    "ai",
+    "claude-code",
+    "visual-context"
+  ],
+  "author": "Vizr contributors",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.27.1",
+    "pixelmatch": "^7.1.0",
+    "pngjs": "^7.0.0",
+    "sharp": "^0.34.5",
+    "zod": "^4.3.6"
+  },
+  "devDependencies": {
+    "@types/node": "^25.3.1",
+    "@types/pngjs": "^6.0.5",
+    "typescript": "^5.9.3"
+  }
+}

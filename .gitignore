@@ -1,0 +1,14 @@
+node_modules/
+dist/
+*.tgz
+.DS_Store
+.env
+.env.*
+coverage/
+.claude/
+logs/
+项目文档/
+*.mov
+*.mp4
+*_analysis/
+*_frames/
