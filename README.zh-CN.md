@@ -2,7 +2,31 @@
 
 通过 MCP 给编程助手提供截图、录屏和逐帧对比。适合排查弹窗动画、输入框跳动、菜单状态和短暂闪烁。Vizr 在本机处理视频，无需独立视觉模型或 API Key。图片会交给宿主客户端，可能由其发送给模型，请避开敏感区域。
 
-## 安装
+## 让 AI 安装
+
+将下面这句话发给能联网、能修改 MCP 配置的本地编程助手。
+
+> 请从 https://github.com/yungnici-droid/vizr-mcp 安装 Vizr MCP。读取仓库根目录的 .mcp.json，将 vizr 合并到当前客户端的配置，保留其他服务。连接后运行 doctor 检查环境，暂时不要截图或录屏。
+
+也可以在本机执行下面对应客户端的一条命令。推荐 Node.js 22 和 npx。视频功能需 FFmpeg 和 ffprobe，macOS 需 Xcode Command Line Tools。首次运行会下载依赖，首次运行 doctor 或框选时会在本机编译选区工具。
+
+**Codex**
+
+```sh
+codex mcp add vizr -- npx -y --package=https://codeload.github.com/yungnici-droid/vizr-mcp/tar.gz/dbeb2d9038e736693f578ee08043c74b56d33071 vizr-mcp
+```
+
+**Claude Code**
+
+```sh
+claude mcp add --scope user --transport stdio vizr -- npx -y --package=https://codeload.github.com/yungnici-droid/vizr-mcp/tar.gz/dbeb2d9038e736693f578ee08043c74b56d33071 vizr-mcp
+```
+
+Cursor 和 VS Code 用户可以分别合并 [.cursor/mcp.json](.cursor/mcp.json) 和 [.vscode/mcp.json](.vscode/mcp.json) 中的 vizr 配置。Claude Code 也可读取项目根目录的 [.mcp.json](.mcp.json)。同一客户端选择一种安装方式即可。
+
+重新连接并授权后，请 AI 调用 Vizr 的 doctor。使用截图前需要授予 macOS 屏幕录制权限。配置固定到 GitHub 上的特定版本，升级需更新地址。官方目录和 npm 发布仍待确认。
+
+## 从源码安装（可选）
 
 准备 Node.js 18 以上版本、FFmpeg 和 ffprobe，推荐 FFmpeg 6 以上。macOS 还需要 Xcode Command Line Tools 和终端或宿主的屏幕录制权限。
 

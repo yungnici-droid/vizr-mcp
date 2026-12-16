@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "vizr": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "--package=https://codeload.github.com/yungnici-droid/vizr-mcp/tar.gz/dbeb2d9038e736693f578ee08043c74b56d33071",
+        "vizr-mcp"
+      ]
+    }
+  }
+}

@@ -1,11 +1,8 @@
 import { execFile } from "child_process";
-import { join, dirname } from "path";
+import { join } from "path";
 import { existsSync } from "fs";
-import { fileURLToPath } from "url";
+import { regionHelper } from "./helper.js";
 import { ensureDir } from "../config.js";
-
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const REGION_SELECT_BIN = join(__dirname, "..", "vizr-region-select");
 
 interface Controls {
   window?: boolean;
@@ -72,7 +69,7 @@ export function screenshotMacOS(
     }
     // Step 1: get region coordinates via vizr-region-select
     execFile(
-      REGION_SELECT_BIN,
+      regionHelper(),
       controls(options),
       { timeout: 180000 },
       (error, stdout) => {
@@ -147,7 +144,7 @@ export function recordMacOS(
     });
   return new Promise((resolve) => {
     execFile(
-      REGION_SELECT_BIN,
+      regionHelper(),
       ["--output", filePath, ...controls(options)],
       { timeout: 810000 }, // includes selection, delay and pauses
       (error, stdout) => {

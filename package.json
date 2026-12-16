@@ -1,17 +1,18 @@
 {
   "name": "vizr-mcp",
   "version": "0.1.0",
-  "description": "Visual context MCP server for AI coding tools — screenshot, screen recording, and frame analysis",
+  "description": "Visual context MCP server for AI coding tools \u2014 screenshot, screen recording, and frame analysis",
   "type": "module",
   "bin": {
     "vizr-mcp": "./dist/index.js"
   },
   "files": [
-    "dist/**/*",
-    "src/**/*",
-    "scripts/**/*",
+    "dist/**/*.js",
+    "src/helpers/region-select.swift",
     "README.md",
-    "LICENSE"
+    "README.zh-CN.md",
+    "LICENSE",
+    "server.json"
   ],
   "scripts": {
     "build": "tsc",
@@ -28,7 +29,14 @@
     "screen-recording",
     "ai",
     "claude-code",
-    "visual-context"
+    "visual-context",
+    "mcp-server",
+    "model-context-protocol",
+    "codex",
+    "cursor",
+    "ui-testing",
+    "visual-debugging",
+    "video-analysis"
   ],
   "author": "Vizr contributors",
   "license": "MIT",
@@ -46,5 +54,11 @@
     "@types/node": "^25.3.1",
     "@types/pngjs": "^6.0.5",
     "typescript": "^5.9.3"
+  },
+  "mcpName": "io.github.yungnici-droid/vizr-mcp",
+  "homepage": "https://github.com/yungnici-droid/vizr-mcp#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yungnici-droid/vizr-mcp.git"
   }
 }

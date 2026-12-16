@@ -1,0 +1,18 @@
+# Vizr MCP
+
+> Local stdio MCP server for desktop screenshots, screen recording, frame-by-frame UI inspection, pixel comparison and visual debugging. No separate vision API key.
+
+## Setup
+
+- [Pinned MCP configuration](https://raw.githubusercontent.com/yungnici-droid/vizr-mcp/main/.mcp.json)
+- [Client installation and prerequisites](https://github.com/yungnici-droid/vizr-mcp#install-in-a-coding-agent)
+- [中文使用指南](https://github.com/yungnici-droid/vizr-mcp/blob/main/README.zh-CN.md)
+
+Run on the user's desktop. Preserve existing MCP entries. After the user approves installation, connect and call doctor. Capture requires a separate user request. Images are returned to the host client.
+
+## Tool selection
+
+- screenshot for a menu, window, hover state or layout.
+- record with waitForTrigger for a live interaction. Explain Control+Option+V before waiting on macOS.
+- video_inspect with videoPath for an existing recording. Start with overview, then frames or compare and a source-pixel region.
+- [Tool reference](https://github.com/yungnici-droid/vizr-mcp#tools)

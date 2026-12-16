@@ -1,8 +1,8 @@
 import { execFileSync } from "child_process";
 import { accessSync, constants, existsSync, statSync } from "fs";
-import { dirname, join } from "path";
+import { dirname } from "path";
 import { platform, release } from "os";
-import { fileURLToPath } from "url";
+import { regionHelper } from "../capture/helper.js";
 import { loadConfig } from "../config.js";
 
 export interface DoctorParams {
@@ -22,9 +22,6 @@ interface Check {
   message: string;
   detail?: string;
 }
-
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const REGION_SELECT_BIN = join(__dirname, "..", "vizr-region-select");
 
 function runVersion(command: string, args: string[]): string | null {
   try {
@@ -122,28 +119,13 @@ function checkDirectory(label: string, path: string): Check {
 }
 
 function checkMacOSHelper(): Check {
-  if (!existsSync(REGION_SELECT_BIN)) {
-    return {
-      name: "macOS region selector",
-      status: "fail",
-      message: `Missing helper binary: ${REGION_SELECT_BIN}`,
-      detail: "Run npm run build on macOS to compile src/helpers/region-select.swift.",
-    };
-  }
+  const name = "macOS region selector";
   try {
-    accessSync(REGION_SELECT_BIN, constants.X_OK);
-    return {
-      name: "macOS region selector",
-      status: "ok",
-      message: `Helper binary is present and executable: ${REGION_SELECT_BIN}`,
-    };
-  } catch {
-    return {
-      name: "macOS region selector",
-      status: "fail",
-      message: `Helper binary is not executable: ${REGION_SELECT_BIN}`,
-      detail: "Run npm run build again.",
-    };
+    const binary = regionHelper();
+    accessSync(binary, constants.X_OK);
+    return {name, status:"ok", message:"Executable selector: " + binary};
+  } catch (error) {
+    return {name, status:"fail", message:String(error)};
   }
 }
 

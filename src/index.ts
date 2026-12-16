@@ -18,6 +18,8 @@ import { handleDoctor } from "./tools/doctor.js";
 const server = new McpServer({
   name: "vizr",
   version: "0.1.0",
+}, {
+  instructions: "Vizr provides local UI evidence. First check setup with doctor. For screenshots use screenshot. To investigate transitions use record then video_inspect overview, then inspect consecutive crops at native timestamps. Explain capture controls before starting. Only capture when the user requests it. Never infer dropped render frames from pixel deltas alone.",
 });
 
 function toolResponse(message: string, result?: Record<string, unknown>) {
