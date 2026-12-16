@@ -1,0 +1,149 @@
+# Vizr MCP
+
+[中文使用指南](README.zh-CN.md) · MIT · Pre-alpha
+
+Capture a transient menu, follow a sheet sliding into place, or isolate a one-frame glitch. Vizr gives MCP coding agents screenshots, ordered PNG frames and pixel measurements for UI debugging.
+
+Vizr runs locally. It has no model integration or API keys. Images and metadata go to your MCP client, which may send them to its own model. Use a trusted client and keep private information out of the selected area.
+
+## Try it
+
+Ask your agent to record a region, wait while you switch apps, and inspect the input bar just before and after the keyboard appears. Use the same recording to compare two timestamps or zoom into a smaller area.
+
+On macOS, select a region first. Set `waitForTrigger: true` to switch apps and prepare the interaction. Hold **Control + Option** with each key below.
+
+| Key | Action |
+| --- | --- |
+| V | Trigger a waiting screenshot or recording, or stop a recording |
+| P | Pause or resume recording |
+| M | Mark an approximate recording time in seconds |
+| Escape | Cancel after selection |
+
+Escape alone cancels selection. Click the red badge to stop recording. When there is no room for a badge, use the menu bar item. A full-screen selection can include menu bar pixels. Shortcuts apply while the capture helper runs and may conflict with system shortcuts.
+
+Use `delaySeconds` (0–30) for a delay after selection or trigger, `reuseRegion` for the last completed selection in the same server process, and screenshot `count` (1–6) for repeated shots. Each shot repeats the trigger or delay. For a single immediate window screenshot use `window: true`. Windows capture is experimental and uses the primary screen for screenshots and a timed desktop recording.
+
+## Inspect a recording
+
+Call `video_inspect` with a local video path. The default overview scans every decoded frame at up to 480 pixels on the long edge. It groups changes separated by at most 150 ms and flags one-frame returns to a similar image. The result includes ordered preview images, activity intervals and timestamps. A candidate can be an intentional UI effect. Small changes can disappear at preview resolution.
+
+Use the original video again for a closer look. This request follows a keyboard animation in a cropped region.
+
+```json
+{
+  "videoPath": "/absolute/path/to/demo.mov",
+  "mode": "frames",
+  "start": 2.1,
+  "end": 2.6,
+  "region": { "x": 0, "y": 580, "width": 390, "height": 240 },
+  "limit": 12
+}
+```
+
+- Times are seconds from the first displayed frame. The frame at or immediately before each time is included. Follow `nextStart` for the next page. Omit `end` for one frame. Use `compare` for two distinct frames.
+- Regions use displayed source pixels from the top left. The delta box is relative to the returned image. Add the crop origin to map detail coordinates back to source pixels. Device points and CSS pixels require an independent scale.
+- Frames include center RGB, changed pixel count and bounds versus the previous returned image. A channel difference of 24 or more counts as changed. For detail images at least 32 × 32, alignment estimates overall translation. It cannot identify an individual component or prove a dropped render frame.
+- Each response allows up to 30 images and 6 MiB of PNG data. Crop or request fewer frames for large recordings. Each call decodes the source again. Marker times use elapsed capture time and may drift during encoder startup or after pauses.
+
+## Requirements
+
+- Node.js 18 or newer.
+- FFmpeg 6+ recommended, with ffmpeg and ffprobe in `PATH` for recording and analysis.
+- macOS: Xcode Command Line Tools for building the region selector helper.
+- macOS: Screen Recording permission for the terminal or MCP host that launches Vizr.
+
+## Build
+
+```bash
+npm ci
+npm run build
+```
+
+On macOS, `npm run build` also compiles `src/helpers/region-select.swift` to `dist/vizr-region-select`.
+
+## Run
+
+```bash
+node dist/index.js
+```
+
+Most users should run Vizr through an MCP client instead of starting it manually.
+
+## MCP Configuration
+
+Example local configuration:
+
+```json
+{
+  "mcpServers": {
+    "vizr": {
+      "command": "node",
+      "args": ["/absolute/path/to/vizr-mcp/dist/index.js"]
+    }
+  }
+}
+```
+
+## Tools
+
+| Tool | Purpose |
+| --- | --- |
+| `screenshot` | Captures an image and returns the saved file path. |
+| `record` | Records the screen and returns the saved video path. |
+| `video_inspect` | Scan all frames, extract consecutive crops or compare timestamps inline. |
+| `refine_analysis` | Update a saved report with more context. |
+| `annotate_semantics` | Save labels supplied by the host for selected regions. |
+| `analyze` | Extracts frames from a video, detects visual changes, and writes analysis artifacts. |
+| `record_and_analyze` | Records a screen region and automatically analyzes the resulting video in one workflow. |
+| `configure` | Reads or updates Vizr configuration. |
+| `cleanup` | Shows storage usage or deletes old generated files after a dry-run preview. |
+| `doctor` | Checks platform support, Node.js, ffmpeg, ffprobe, output directories, and capture helpers. |
+
+## Analysis Output
+
+The `analyze` tool writes one artifact directory per analysis run. The most useful files are:
+
+- `summary.md`: short human-readable summary, warnings, process phases, and recommended reading order.
+- `metadata.json`: machine-readable index of the source video, generated files, warnings, counts, timing, and analysis parameters.
+- `preview.mp4`: short clip around the most relevant visual activity.
+- `storyboard_mosaic*.png`: continuous timeline pages for understanding what happened.
+- `key_changes_mosaic*.png`: compressed view of the biggest visual changes.
+- `comparisons/change_*.png`: before/after/diff strips for detailed inspection.
+- `analysis.md`: full report with frame lists and computed motion details.
+
+By default, new analysis artifacts are written under `~/Movies/Vizr/Artifacts/<video>_<timestamp>_analysis/`. You can change this with:
+
+```text
+configure action=set key=artifactDir value=/path/to/vizr-artifacts
+```
+
+Legacy `*_frames/` folders next to recordings are still recognized by `cleanup`.
+
+Cleanup is intentionally conservative. Screenshot cleanup only selects default `vizr-*.png` files, recording cleanup only selects default `vizr-rec-*.(mov|mp4)` files, and analysis cleanup selects `*_analysis` / legacy `*_frames` directories.
+
+Tools that produce files also return machine-readable data in two forms:
+
+- MCP `structuredContent` for clients that support structured tool results.
+- A `Result JSON` block at the end of the text response for clients that only read text.
+
+For the simplest end-to-end workflow, use `record_and_analyze`. It returns the recording path plus `summary.md`, `metadata.json`, `preview.mp4`, storyboard paths, key-change paths, warnings, and the artifact directory.
+
+## Limits
+
+The macOS selector targets the main screen and the recorder uses Capture screen 0. Test your display arrangement first. Recording is limited to 10 minutes of active capture. The helper times out after 800 seconds including preparation and pauses, or 170 seconds for a screenshot. The report workflow samples every 100 ms by default. Use video_inspect for native timestamps. Automated tests use generated video and do not exercise desktop permissions or interactive capture.
+
+## Development
+
+```bash
+npm run typecheck
+npm run build
+npm test
+```
+
+After setup, ask your MCP client to run the `doctor` tool if capture or analysis fails. It reports missing dependencies and platform-specific setup warnings.
+
+Before opening an issue, include the operating system, Node.js version, ffmpeg version, the command or MCP tool used, and the relevant Vizr output path if it does not contain private information.
+
+## License
+
+MIT
