@@ -30,18 +30,18 @@
 **Codex**
 
 ```sh
-codex mcp add vizr -- npx -y --package=https://codeload.github.com/yungnici-droid/vizr-mcp/tar.gz/1d08e8089099f8d29c17ea9397fdeaa6f4000658 vizr-mcp
+codex mcp add vizr -- npx -y vizr-mcp@0.1.1
 ```
 
 **Claude Code**
 
 ```sh
-claude mcp add --scope user --transport stdio vizr -- npx -y --package=https://codeload.github.com/yungnici-droid/vizr-mcp/tar.gz/1d08e8089099f8d29c17ea9397fdeaa6f4000658 vizr-mcp
+claude mcp add --scope user --transport stdio vizr -- npx -y vizr-mcp@0.1.1
 ```
 
 Cursor 和 VS Code 用户可以分别合并 [.cursor/mcp.json](.cursor/mcp.json) 和 [.vscode/mcp.json](.vscode/mcp.json) 中的 vizr 配置。Claude Code 也可读取项目根目录的 [.mcp.json](.mcp.json)。同一客户端选择一种安装方式即可。
 
-重新连接并授权后，请 AI 调用 Vizr 的 doctor。使用截图前需要授予 macOS 屏幕录制权限。配置固定到 GitHub 上的特定版本，升级需更新地址。官方目录和 npm 发布仍待确认。
+重新连接并授权后，请 AI 调用 Vizr 的 doctor。使用截图前需要授予 macOS 屏幕录制权限。示例指定了 [npm 上的 0.1.1 版本](https://www.npmjs.com/package/vizr-mcp/v/0.1.1)，升级时修改版本号即可。
 
 ## 从源码安装（可选）
 

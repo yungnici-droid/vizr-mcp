@@ -4,6 +4,8 @@
 
 ## Setup
 
+Use the local stdio command `npx -y vizr-mcp@0.1.1` from [npm](https://www.npmjs.com/package/vizr-mcp/v/0.1.1).
+
 - [Pinned MCP configuration](https://raw.githubusercontent.com/yungnici-droid/vizr-mcp/main/.mcp.json)
 - [Client installation and prerequisites](https://github.com/yungnici-droid/vizr-mcp#install-in-a-coding-agent)
 - [中文使用指南](https://github.com/yungnici-droid/vizr-mcp/blob/main/README.zh-CN.md)

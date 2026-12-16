@@ -37,8 +37,8 @@ test("client configurations share a pinned public package and executable", () =>
   assert.deepEqual(json(".cursor/mcp.json").mcpServers.vizr, config);
   assert.deepEqual(json(".vscode/mcp.json").servers.vizr, {type:"stdio", ...config});
   assert.equal(config.command,"npx");
-  assert.match(config.args[1], /^--package=https:\/\/codeload\.github\.com\/yungnici-droid\/vizr-mcp\/tar\.gz\/[0-9a-f]{40}$/);
-  assert.equal(config.args[2],json("package.json").name);
+  const pkg = json("package.json");
+  assert.deepEqual(config.args, ["-y", pkg.name + "@" + pkg.version]);
   for (const file of ["README.md","README.zh-CN.md"]) {
     const text = readFileSync(new URL("../"+file,import.meta.url),"utf8");
     assert.ok(text.includes([config.command,...config.args].join(" ")));

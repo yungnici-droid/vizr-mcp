@@ -4,8 +4,7 @@
       "command": "npx",
       "args": [
         "-y",
-        "--package=https://codeload.github.com/yungnici-droid/vizr-mcp/tar.gz/1d08e8089099f8d29c17ea9397fdeaa6f4000658",
-        "vizr-mcp"
+        "vizr-mcp@0.1.1"
       ]
     }
   }
