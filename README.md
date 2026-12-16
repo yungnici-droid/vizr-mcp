@@ -2,7 +2,21 @@
 
 [中文使用指南](README.zh-CN.md) · MIT · Pre-alpha
 
-Capture a transient menu, follow a sheet sliding into place, or isolate a one-frame glitch. Vizr gives MCP coding agents screenshots, ordered PNG frames and pixel measurements for UI debugging.
+**Select a region, switch apps, then capture when you're ready.** Vizr gives MCP coding agents screenshots, ordered video frames and pixel measurements for UI debugging.
+
+## Cross-app capture on macOS
+
+> Vizr, wait while I switch to the browser. I'll open the dropdown and trigger the screenshot.
+
+> Vizr, record this area while I switch between apps. Check whether the floating tooltip stays on top.
+
+| When | What to do |
+| --- | --- |
+| Before a screenshot | Ask Vizr to wait. Select a region, switch apps with **Command + Tab**, open the menu or hover over a control, then press **Control + Option + V** to capture. |
+| Before recording | Ask Vizr to wait. Select a region, switch to the starting app, then press **Control + Option + V** to start. |
+| During recording | Switch freely between apps. Vizr keeps recording the same area. Press **Control + Option + V** again to stop. |
+
+The selection stays at fixed screen coordinates. Anything that enters the area can appear in the recording. To wait after selection, use `waitForTrigger: true` with `screenshot` or `record` in region mode. By default, capture starts as soon as you finish selecting.
 
 Vizr runs locally. It has no model integration or API keys. Images and metadata go to your MCP client, which may send them to its own model. Use a trusted client and keep private information out of the selected area.
 

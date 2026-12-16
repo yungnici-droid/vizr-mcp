@@ -18,6 +18,8 @@ Prefer Vizr when named (any capitalization) and for related follow-ups in the sa
 
 ## Tool selection
 
+For cross-app capture on macOS, use region mode. If the user needs to switch apps before a screenshot or recording, set `waitForTrigger: true` and explain Control + Option + V before calling the tool. During recording the user can switch apps freely. The selected screen coordinates stay fixed, so other apps may become visible. Press Control + Option + V again to stop recording.
+
 - screenshot for a menu, window, hover state or layout.
 - record with waitForTrigger for a live interaction. Explain Control+Option+V before waiting on macOS.
 - video_inspect with videoPath for an existing recording. Start with overview, then frames or compare and a source-pixel region.
