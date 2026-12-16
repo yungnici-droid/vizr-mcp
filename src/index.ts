@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { RecordingSession } from "./recordingSession.js";
 import { inspectSchema, inspectVideo } from "./tools/inspect.js";
 import sharp from "sharp";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -15,12 +16,31 @@ import { handleConfigure } from "./tools/configure.js";
 import { handleCleanup } from "./tools/cleanup.js";
 import { handleDoctor } from "./tools/doctor.js";
 
-const server = new McpServer({
-  name: "vizr",
-  version: "0.1.0",
-}, {
-  instructions: "Vizr provides local UI evidence. First check setup with doctor. For screenshots use screenshot. To investigate transitions use record then video_inspect overview, then inspect consecutive crops at native timestamps. Explain capture controls before starting. Only capture when the user requests it. Never infer dropped render frames from pixel deltas alone.",
-});
+const recordings = new RecordingSession();
+const videoSource = inspectSchema.videoPath.optional().describe(
+  "Local path. Omit only for the latest successful Vizr recording in this connection. 本地视频路径，仅回看本次连接刚录的视频时可省略。",
+);
+
+const server = new McpServer(
+  { name: "vizr", version: "0.1.1" },
+  {
+    instructions: [
+      "For explicit Vizr requests (case-insensitive, with or without punctuation), prefer the matching Vizr tool. No special prefix is required.",
+      "After a Vizr request, prefer it for related follow-ups in this conversation unless the user opts out or names another tool. A mention alone is not consent to capture.",
+      "用户点名 Vizr（不分大小写）时优先使用对应工具。同一对话后续相关请求无需重复点名。用户拒绝、改用其他工具或只询问用法时不要采集。",
+      "‘再截一张’ → screenshot. ‘录一下’ → record. ‘看看刚才的录屏’ → video_inspect. ‘放大最后几帧’ → frames with a crop of the same video. Never re-record for review.",
+      "Prefer a known videoPath for the current conversation. Only omit it when the latest recording is clearly intended. If ambiguous, ask which recording.",
+      "Explain controls before capture. Use doctor for setup. Pixel changes alone cannot prove dropped frames. Respond in the user's language.",
+    ].join(" "),
+  },
+);
+
+function noRecording() {
+  return {
+    ...toolResponse("本次连接没有可用的录屏，请提供视频路径。No available recording in this connection. Provide videoPath."),
+    isError: true,
+  };
+}
 
 function toolResponse(message: string, result?: Record<string, unknown>) {
   return {
@@ -65,11 +85,13 @@ const userContextParams = {
 
 server.tool(
   "video_inspect",
-  "Review UI evidence directly as ordered PNGs. Start with overview (native cadence, downscaled), then frames around events or compare two times. Crop with source pixel region. Follow nextStart. Check timing, spacing, motion, colors and transient state against the user's goal. Distinguish evidence from possible causes.",
-  inspectSchema,
+  "Vizr 回看刚才的录屏、逐帧查看、放大局部、对比两帧。Review an existing video without recording. Return ordered PNGs. Use overview for timing, frames for consecutive crops, compare for two times. Follow nextStart. Keep the same videoPath on follow-ups.",
+  { ...inspectSchema, videoPath: videoSource },
   async (params) => {
     try {
-      return await inspectVideo(params);
+      const videoPath = recordings.resolve(params.videoPath);
+      if (!videoPath) return noRecording();
+      return await inspectVideo({ ...params, videoPath });
     } catch (error) {
       return { ...toolResponse(String(error)), isError: true };
     }
@@ -99,7 +121,7 @@ const captureOptions = {
 // --- Tool: screenshot ---
 server.tool(
   "screenshot",
-  "Capture UI as inline PNG and original file. macOS region or window, Windows full primary screen. For transient menus explain shortcuts before using waitForTrigger.",
+  "Vizr 截图、截屏、再截一张。Capture a screenshot or take another. macOS region or window, Windows primary screen. For transient menus explain waitForTrigger first. Reuse the last region only if requested.",
   {
     ...userContextParams,
     ...captureOptions,
@@ -182,7 +204,7 @@ server.tool(
 // --- Tool: record ---
 server.tool(
   "record",
-  "Record UI (录屏). Windows full desktop. On macOS explain Control+Option+V stop, P pause/resume, M mark, Escape cancel (same modifiers). Pass current user goal or prior conversation into context fields. After recording, call video_inspect for native timing and inline images. If analyze returns needsUserContext=true, ask its suggestedQuestion and then call refine_analysis on the same artifactDir.",
+  "Vizr 录屏、录一下操作、再录一次。Record a new UI interaction. Windows full desktop. On macOS explain Control+Option+V to trigger/stop, P pause/resume, M mark, Escape cancel (same modifiers). For review use video_inspect.",
   {
     duration: z
       .number()
@@ -213,6 +235,7 @@ server.tool(
       focusArea: params.focusArea,
       conversationSummary: params.conversationSummary,
     });
+    recordings.remember(result);
     return toolResponse(result.message, result.result);
   },
 );
@@ -220,11 +243,9 @@ server.tool(
 // --- Tool: analyze ---
 server.tool(
   "analyze",
-  "Analyze a recorded video as a Vizr visual diagnosis session. Extracts frames, visual changes, motion direction, pixel-change spikes, possible layout shifts and flicker, and creates objectiveObservation, targetedAnalysis, metadata.json, summary.md, report.html, preview video, storyboard, and key-change evidence. The host AI should pass context from the current conversation when available. If needsUserContext=true, ask suggestedQuestion and then call refine_analysis with the user's clarification. If needsUserContext=false, read report.html/storyboard/key changes, explain the likely issue in simple user-facing language, and ask the user to confirm before proposing code changes.",
+  "Vizr 分析已有录屏并生成报告。Generate a sampled report, timeline, comparisons and metadata for an existing video. Pass user context. Use video_inspect for native timestamps and inline frames.",
   {
-    videoPath: z
-      .string()
-      .describe("Absolute path to the video file to analyze."),
+    videoPath: videoSource,
     ...userContextParams,
     sampleInterval: z
       .number()
@@ -252,8 +273,10 @@ server.tool(
       ),
   },
   async (params) => {
+    const videoPath = recordings.resolve(params.videoPath);
+    if (!videoPath) return noRecording();
     const result = await handleAnalyze({
-      videoPath: params.videoPath,
+      videoPath,
       context: params.context,
       expectedBehavior: params.expectedBehavior,
       suspectedIssue: params.suspectedIssue,
@@ -271,7 +294,7 @@ server.tool(
 // --- Tool: record_and_analyze ---
 server.tool(
   "record_and_analyze",
-  "Record a screen region, then automatically analyze the resulting video as a visual diagnosis session. For detailed UI inspection prefer record followed by video_inspect. Pass context from the current conversation when available. Returns recording path, sessionId, artifactDir, metadata.json, summary.md, report.html, preview.mp4, storyboard images, key-change images, needsUserContext, suggestedQuestion, warnings, and structured result JSON.",
+  "Vizr 录屏并生成报告。Record a new interaction and produce a sampled report in one call. For existing footage use video_inspect or analyze. Explain record controls first.",
   {
     duration: z
       .number()
@@ -328,6 +351,7 @@ server.tool(
       changeThresholdPercent: params.changeThresholdPercent,
       maxStoryboardFrames: params.maxStoryboardFrames,
     });
+    if (result.record) recordings.remember(result.record);
     return toolResponse(result.message, result.result);
   },
 );
@@ -335,7 +359,7 @@ server.tool(
 // --- Tool: refine_analysis ---
 server.tool(
   "refine_analysis",
-  "Refine an existing Vizr visual diagnosis using user clarification or conversation context. Use this after analyze or record_and_analyze when the first pass needs the user's expected behavior, suspected issue, focus area, or confirmation. Reuses the existing artifact directory and updates metadata.json, report.html, and a refinement note.",
+  "Vizr 根据补充说明更新已有报告。Refine a saved analysis using user clarification without recording again.",
   {
     artifactDir: z
       .string()
@@ -360,7 +384,7 @@ server.tool(
 // --- Tool: annotate_semantics ---
 server.tool(
   "annotate_semantics",
-  "Write semantic labels back into an existing Vizr analysis. The host multimodal model should inspect semantic_prompt.md and candidate crop images, then call this tool to label candidates as UI objects such as toast, button, modal, menu, input, list item, loading indicator, or unknown. Updates metadata.json, semantic_annotations.json, and report.html.",
+  "Vizr 保存宿主提供的界面元素标注。Save labels supplied by the host after reviewing candidate crops in an existing analysis.",
   {
     artifactDir: z
       .string()
@@ -516,7 +540,7 @@ server.tool(
 // --- Tool: doctor ---
 server.tool(
   "doctor",
-  "Check whether Vizr is ready to capture and analyze visual context. Verifies platform support, Node.js, ffmpeg, ffprobe, output directories, and platform-specific capture helpers. Use this when screenshot, recording, or analysis fails, or before first setup.",
+  "Vizr 环境检查、排查安装问题。Check capture prerequisites and dependencies without capturing the screen.",
   {
     verbose: z
       .boolean()

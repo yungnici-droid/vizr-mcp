@@ -6,6 +6,23 @@ Capture a transient menu, follow a sheet sliding into place, or isolate a one-fr
 
 Vizr runs locally. It has no model integration or API keys. Images and metadata go to your MCP client, which may send them to its own model. Use a trusted client and keep private information out of the selected area.
 
+## Say Vizr once, then follow up naturally
+
+Once connected, ask in English or Chinese. **No slash command, @ mention or prefix is required.** If several capture tools are available, name Vizr first. Capitalization and punctuation are optional.
+
+| In one conversation | Intended action |
+| --- | --- |
+| Vizr, take a screenshot and check button alignment. | Capture the UI |
+| Take another in the same region. | Reuse the selection on macOS |
+| Record this interaction. Wait while I switch apps. | On macOS, select the area and press Control + Option + V to start and again to stop |
+| Check that recording for a jump in the input bar. | Inspect the recorded video without capturing again |
+| Zoom in on the bottom half for the last half second. | Inspect consecutive crops of the same video |
+| Use Playwright for this screenshot instead. | Honor the explicit tool choice |
+
+These are routing hints for the host AI. The client and model choose the tool. Name Vizr again in a new chat if needed. Discussing Vizr alone does not request capture.
+
+When `videoPath` is omitted, `video_inspect` and `analyze` use the last successful recording on this server connection. Cancellation preserves it. A client may share a connection across chats, so prefer a known path. After restart, deletion or reconnection, supply the video path. Vizr never searches the recording directory for a fallback.
+
 ## Install in a coding agent
 
 Ask your agent to **install Vizr MCP from https://github.com/yungnici-droid/vizr-mcp using the pinned configuration and run doctor without capturing the screen**. An agent with setup permissions can read [the machine-readable configuration](.mcp.json). Review the command before approving it.
@@ -15,20 +32,20 @@ Run one command on the computer whose screen you want to inspect. Requires Node.
 **Codex**
 
 ```sh
-codex mcp add vizr -- npx -y --package=https://codeload.github.com/yungnici-droid/vizr-mcp/tar.gz/dbeb2d9038e736693f578ee08043c74b56d33071 vizr-mcp
+codex mcp add vizr -- npx -y --package=https://codeload.github.com/yungnici-droid/vizr-mcp/tar.gz/1d08e8089099f8d29c17ea9397fdeaa6f4000658 vizr-mcp
 ```
 
 **Claude Code**
 
 ```sh
-claude mcp add --scope user --transport stdio vizr -- npx -y --package=https://codeload.github.com/yungnici-droid/vizr-mcp/tar.gz/dbeb2d9038e736693f578ee08043c74b56d33071 vizr-mcp
+claude mcp add --scope user --transport stdio vizr -- npx -y --package=https://codeload.github.com/yungnici-droid/vizr-mcp/tar.gz/1d08e8089099f8d29c17ea9397fdeaa6f4000658 vizr-mcp
 ```
 
 **Cursor and VS Code**
 
 Merge the vizr entry into your workspace [Cursor configuration](.cursor/mcp.json) or [VS Code configuration](.vscode/mcp.json). Claude Code can use the project [.mcp.json](.mcp.json). Preserve other servers and avoid duplicate user and workspace registrations.
 
-Restart or reconnect the client, approve the server and ask it to run `vizr.doctor`. Allow Screen Recording on macOS before capture. If first startup times out, retry after the download finishes. The command pins the public [runtime snapshot](https://github.com/yungnici-droid/vizr-mcp/tree/dbeb2d9038e736693f578ee08043c74b56d33071). Updates require changing the pinned URL.
+Restart or reconnect the client, approve the server and ask it to run `vizr.doctor`. Allow Screen Recording on macOS before capture. If first startup times out, retry after the download finishes. The command pins the public [runtime snapshot](https://github.com/yungnici-droid/vizr-mcp/tree/1d08e8089099f8d29c17ea9397fdeaa6f4000658). Updates require changing the pinned URL.
 
 The [registry manifest](server.json) describes the intended npm distribution. Use the GitHub configuration above until publication is confirmed.
 

@@ -10,6 +10,10 @@
 
 Run on the user's desktop. Preserve existing MCP entries. After the user approves installation, connect and call doctor. Capture requires a separate user request. Images are returned to the host client.
 
+## Conversation
+
+Prefer Vizr when named (any capitalization) and for related follow-ups in the same conversation. No prefix is required. Respect opt-outs and explicit alternatives. Mentioning a tool alone does not authorize capture. Use a known videoPath when possible. Omit it only to review the latest successful recording on this connection.
+
 ## Tool selection
 
 - screenshot for a menu, window, hover state or layout.
