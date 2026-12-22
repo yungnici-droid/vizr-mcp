@@ -1,6 +1,6 @@
 {
   "name": "vizr-mcp",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Visual context MCP server for AI coding tools \u2014 screenshot, screen recording, and frame analysis",
   "type": "module",
   "bin": {

@@ -6,6 +6,12 @@ Vizr 让 AI 编程助手能看到你遇到的界面问题。按钮没对齐，�
 
 [安装 Vizr](#安装-vizr) · [查看快捷键](#mac-快捷键) · [逐帧查看录屏](#逐帧查看录屏)
 
+## 截图时会出现哪种光标？
+
+在 Mac 上，说“截图”“viz截图”或“Vizr 截图”，默认会出现十字准星。拖动鼠标选择范围，松开即可截图。即使上次截了整个窗口，这次也会重新选择区域。
+
+只有明确说“截取整个窗口”时，才会出现相机图标。把相机移到目标窗口上，点击一次即可。想沿用上次选好的区域，可以说“同一块区域再截一张”。
+
 ## 切换应用后再截图
 
 切回聊天窗口时，下拉菜单往往就收起来了。想截下菜单展开的样子，可以提前告诉编程助手。
@@ -52,18 +58,18 @@ Vizr 在本机处理视频，无需额外的视觉模型或 API Key。编程助�
 
 **选择一种安装方式即可。** 如果编程助手可以联网并修改本机配置，可以直接把下面这段话发给它。
 
-> 请通过 npm 安装 vizr-mcp@0.1.1，参考 https://github.com/yungnici-droid/vizr-mcp 根目录的 .mcp.json 配置 Vizr，保留已有的 MCP 服务。连接后运行 doctor 检查环境，暂时不要截图或录屏。
+> 请通过 npm 安装 vizr-mcp@0.1.2，参考 https://github.com/yungnici-droid/vizr-mcp 根目录的 .mcp.json 配置 Vizr，保留已有的 MCP 服务。连接后运行 doctor 检查环境，暂时不要截图或录屏。
 
 ### Codex
 
 ```sh
-codex mcp add vizr -- npx -y vizr-mcp@0.1.1
+codex mcp add vizr -- npx -y vizr-mcp@0.1.2
 ```
 
 ### Claude Code
 
 ```sh
-claude mcp add --scope user --transport stdio vizr -- npx -y vizr-mcp@0.1.1
+claude mcp add --scope user --transport stdio vizr -- npx -y vizr-mcp@0.1.2
 ```
 
 ### Cursor 和 VS Code
@@ -74,7 +80,7 @@ claude mcp add --scope user --transport stdio vizr -- npx -y vizr-mcp@0.1.1
 
 重新连接客户端，允许它启动 Vizr，然后说“用 Vizr 的 doctor 检查运行环境”。首次启动会下载依赖。在 Mac 上，第一次运行 `doctor` 或选择屏幕区域时，Vizr 会在本机编译选区工具。
 
-以上命令使用 [npm 上的 0.1.1 版本](https://www.npmjs.com/package/vizr-mcp/v/0.1.1)。升级时请更新配置中的版本号。
+以上命令使用 [npm 上的 0.1.2 版本](https://www.npmjs.com/package/vizr-mcp/v/0.1.2)。升级时请更新配置中的版本号。
 
 ### 从源码运行（可选）
 
@@ -106,7 +112,7 @@ npm run build
 | 延时截图或录屏 | 选好区域后等 5 秒再开始。 | `delaySeconds: 5`，可设为 0 到 30 秒。启用快捷键等待时，从按键后开始计时 |
 | 复用选区 | 还是刚才那个位置。 | `reuseRegion: true`，使用本次连接上一次选好的区域 |
 | 连拍 | 在同一区域连拍 3 张。 | `count: 3`，可拍 1 到 6 张，每张都按相同方式等待或延时 |
-| 截取单个窗口 | 让我选一个窗口截图。 | `window: true`，仅限单次即时截图 |
+| 截取单个窗口 | 让我选一个窗口截图。 | 调用 `screenshot_window`，用 `windowRequest` 传入用户要求截取窗口的原话。旧版 `screenshot` 的 `window: true` 已移除 |
 
 以上交互功能适用于 macOS 主屏。Windows 目前支持主屏截图和定时桌面录制，尚未实机验证。
 

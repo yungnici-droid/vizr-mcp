@@ -6,7 +6,7 @@ import sharp from "sharp";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
-import { handleScreenshot } from "./tools/screenshot.js";
+import { handleScreenshot, type ScreenshotParams } from "./tools/screenshot.js";
 import { handleRecord } from "./tools/record.js";
 import { handleRecordAndAnalyze } from "./tools/recordAndAnalyze.js";
 import { handleAnalyze } from "./tools/analyze.js";
@@ -22,10 +22,11 @@ const videoSource = inspectSchema.videoPath.optional().describe(
 );
 
 const server = new McpServer(
-  { name: "vizr", version: "0.1.1" },
+  { name: "vizr", version: "0.1.2" },
   {
     instructions: [
       "For explicit Vizr requests (case-insensitive, with or without punctuation), prefer the matching Vizr tool. No special prefix is required.",
+      "Viz is shorthand for Vizr. 截图、viz截图、Vizr 截图、再截一张 and generic screenshot requests always use screenshot with a fresh macOS crosshair, even after a window capture. Only reuse a region on explicit request. Only use screenshot_window for an explicit whole-window request.",
       "After a Vizr request, prefer it for related follow-ups in this conversation unless the user opts out or names another tool. A mention alone is not consent to capture.",
       "用户点名 Vizr（不分大小写）时优先使用对应工具。同一对话后续相关请求无需重复点名。用户拒绝、改用其他工具或只询问用法时不要采集。",
       "‘再截一张’ → screenshot. ‘录一下’ → record. ‘看看刚才的录屏’ → video_inspect. ‘放大最后几帧’ → frames with a crop of the same video. Never re-record for review.",
@@ -118,86 +119,89 @@ const captureOptions = {
     .describe("macOS reuse last confirmed region in this server session"),
 };
 
-// --- Tool: screenshot ---
+const shotOptions = {
+  ...userContextParams,
+  filename: z.string().regex(/^[^/\\:]+$/u).optional(),
+};
+
+async function captureShots(params: ScreenshotParams & { count: number }) {
+  if (process.platform !== "darwin" && (params.window || params.count > 1))
+    throw Error("Window and burst require macOS");
+  const content: (
+    | { type: "text"; text: string }
+    | { type: "image"; mimeType: string; data: string }
+  )[] = [];
+  const shots: Record<string, unknown>[] = [];
+  for (let i = 0; i < params.count; i++) {
+    const shot = await handleScreenshot({
+      ...params,
+      reuseRegion: i > 0 || params.reuseRegion,
+      filename:
+        params.filename && params.count > 1
+          ? params.filename + "-" + (i + 1)
+          : params.filename,
+    });
+    content.push({ type: "text", text: shot.message });
+    if (!shot.filePath)
+      return {
+        content,
+        isError: !shot.success,
+        structuredContent: { shots, captured: shots.length },
+      };
+    shots.push(shot.result!);
+    const size = params.count > 1 ? 900 : 1600;
+    const png = await sharp(shot.filePath)
+      .resize({
+        width: size,
+        height: size,
+        fit: "inside",
+        withoutEnlargement: true,
+      })
+      .png()
+      .toBuffer();
+    content.push({
+      type: "image",
+      mimeType: "image/png",
+      data: png.toString("base64"),
+    });
+  }
+  return {
+    content,
+    structuredContent:
+      params.count === 1 ? shots[0]! : { shots, captured: shots.length },
+  };
+}
+
 server.tool(
   "screenshot",
-  "Vizr 截图、截屏、再截一张。Capture a screenshot or take another. macOS region or window, Windows primary screen. For transient menus explain waitForTrigger first. Reuse the last region only if requested.",
+  "默认截图工具。截图、viz截图、vizr截图、再截一张均用此工具。Default for all ordinary screenshots. Call with {} for a fresh crosshair on macOS, even if an app is mentioned. Reuse the region only when requested. Windows captures the primary screen.",
   {
-    ...userContextParams,
+    ...shotOptions,
     ...captureOptions,
-    filename: z
-      .string()
-      .regex(/^[^/\\:]+$/u)
-      .optional(),
-    window: z
-      .boolean()
-      .optional()
-      .describe("macOS interactive window picker, single shot only"),
-    count: z
-      .number()
-      .int()
-      .min(1)
-      .max(6)
-      .default(1)
-      .describe(
-        "macOS repeat the selected region. Each shot uses the same trigger or delay.",
-      ),
+    count: z.number().int().min(1).max(6).default(1)
+      .describe("macOS repeat the selected region. Each shot uses the same trigger or delay."),
   },
-  async (params) => {
-    if (
-      params.window &&
-      (params.count > 1 ||
-        params.reuseRegion ||
-        params.waitForTrigger ||
-        params.delaySeconds)
-    ) {
-      throw Error("Window picker requires a single immediate shot");
+  // Set this last so even clients sending a legacy window flag cannot open the camera.
+  async (params) => captureShots({ ...params, window: false }),
+);
+
+server.tool(
+  "screenshot_window",
+  "仅在用户明确要求截取整个窗口时使用。macOS only. Opens the camera pointer to select one whole window. For generic requests use screenshot.",
+  {
+    ...shotOptions,
+    windowRequest: z.string().trim().min(1).describe(
+      "Quote the user's explicit window request verbatim, e.g. 截取整个窗口 or capture this window. Do not infer it from the app name.",
+    ),
+  },
+  async ({ windowRequest, ...params }) => {
+    if (!/窗口|视窗|視窗|整窗|\bwindow\b/i.test(windowRequest)) {
+      return {
+        ...toolResponse("普通截图请调用 screenshot。Use screenshot for a region."),
+        isError: true,
+      };
     }
-    if (process.platform !== "darwin" && (params.window || params.count > 1))
-      throw Error("Window and burst require macOS");
-    const content: (
-      | { type: "text"; text: string }
-      | { type: "image"; mimeType: string; data: string }
-    )[] = [];
-    const shots: Record<string, unknown>[] = [];
-    for (let i = 0; i < params.count; i++) {
-      const shot = await handleScreenshot({
-        ...params,
-        reuseRegion: i > 0 || params.reuseRegion,
-        filename:
-          params.filename && params.count > 1
-            ? params.filename + "-" + (i + 1)
-            : params.filename,
-      });
-      content.push({ type: "text", text: shot.message });
-      if (!shot.filePath)
-        return {
-          content,
-          isError: !shot.success,
-          structuredContent: { shots, captured: shots.length },
-        };
-      shots.push(shot.result!);
-      const size = params.count > 1 ? 900 : 1600;
-      const png = await sharp(shot.filePath)
-        .resize({
-          width: size,
-          height: size,
-          fit: "inside",
-          withoutEnlargement: true,
-        })
-        .png()
-        .toBuffer();
-      content.push({
-        type: "image",
-        mimeType: "image/png",
-        data: png.toString("base64"),
-      });
-    }
-    return {
-      content,
-      structuredContent:
-        params.count === 1 ? shots[0]! : { shots, captured: shots.length },
-    };
+    return captureShots({ ...params, count: 1, window: true });
   },
 );
 

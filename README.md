@@ -46,20 +46,20 @@ Run one command on the computer whose screen you want to inspect. Requires Node.
 **Codex**
 
 ```sh
-codex mcp add vizr -- npx -y vizr-mcp@0.1.1
+codex mcp add vizr -- npx -y vizr-mcp@0.1.2
 ```
 
 **Claude Code**
 
 ```sh
-claude mcp add --scope user --transport stdio vizr -- npx -y vizr-mcp@0.1.1
+claude mcp add --scope user --transport stdio vizr -- npx -y vizr-mcp@0.1.2
 ```
 
 **Cursor and VS Code**
 
 Merge the vizr entry into your workspace [Cursor configuration](.cursor/mcp.json) or [VS Code configuration](.vscode/mcp.json). Claude Code can use the project [.mcp.json](.mcp.json). Preserve other servers and avoid duplicate user and workspace registrations.
 
-Restart or reconnect the client, approve the server and ask it to run `vizr.doctor`. Allow Screen Recording on macOS before capture. If first startup times out, retry after the download finishes. The examples pin [vizr-mcp@0.1.1](https://www.npmjs.com/package/vizr-mcp/v/0.1.1). Update the version to upgrade.
+Restart or reconnect the client, approve the server and ask it to run `vizr.doctor`. Allow Screen Recording on macOS before capture. If first startup times out, retry after the download finishes. The examples pin [vizr-mcp@0.1.2](https://www.npmjs.com/package/vizr-mcp/v/0.1.2). Update the version to upgrade.
 
 The [MCP Registry manifest](server.json) identifies the npm package and stdio transport.
 
@@ -78,7 +78,7 @@ On macOS, select a region first. Set `waitForTrigger: true` to switch apps and p
 
 Escape alone cancels selection. Click the red badge to stop recording. When there is no room for a badge, use the menu bar item. A full-screen selection can include menu bar pixels. Shortcuts apply while the capture helper runs and may conflict with system shortcuts.
 
-Use `delaySeconds` (0–30) for a delay after selection or trigger, `reuseRegion` for the last completed selection in the same server process, and screenshot `count` (1–6) for repeated shots. Each shot repeats the trigger or delay. For a single immediate window screenshot use `window: true`. Windows capture is experimental and uses the primary screen for screenshots and a timed desktop recording.
+Use `delaySeconds` (0–30) for a delay after selection or trigger, `reuseRegion` for the last completed selection in the same server process, and screenshot `count` (1–6) for repeated shots. Each shot repeats the trigger or delay. On macOS, “screenshot”, “viz截图” and “Vizr screenshot” default to fresh crosshair selection. For the camera pointer, explicitly ask to capture a whole window. Integrations using `screenshot({window: true})` should switch to `screenshot_window` with the explicit request in `windowRequest`. Windows capture is experimental and uses the primary screen for screenshots and a timed desktop recording.
 
 ## Inspect a recording
 
@@ -145,7 +145,8 @@ For contributors using a local build, replace the absolute path below with your 
 
 | Tool | Purpose |
 | --- | --- |
-| `screenshot` | Captures an image and returns the saved file path. |
+| `screenshot` | Select a region on macOS or capture the primary screen on Windows. |
+| `screenshot_window` | Select one whole window with the macOS camera pointer when explicitly requested. |
 | `record` | Records the screen and returns the saved video path. |
 | `video_inspect` | Scan all frames, extract consecutive crops or compare timestamps inline. |
 | `refine_analysis` | Update a saved report with more context. |

@@ -4,7 +4,7 @@
 
 ## Setup
 
-Use the local stdio command `npx -y vizr-mcp@0.1.1` from [npm](https://www.npmjs.com/package/vizr-mcp/v/0.1.1).
+Use the local stdio command `npx -y vizr-mcp@0.1.2` from [npm](https://www.npmjs.com/package/vizr-mcp/v/0.1.2).
 
 - [Pinned MCP configuration](https://raw.githubusercontent.com/yungnici-droid/vizr-mcp/main/.mcp.json)
 - [Client installation and prerequisites](https://github.com/yungnici-droid/vizr-mcp#install-in-a-coding-agent)
@@ -20,7 +20,8 @@ Prefer Vizr when named (any capitalization) and for related follow-ups in the sa
 
 For cross-app capture on macOS, use region mode. If the user needs to switch apps before a screenshot or recording, set `waitForTrigger: true` and explain Control + Option + V before calling the tool. During recording the user can switch apps freely. The selected screen coordinates stay fixed, so other apps may become visible. Press Control + Option + V again to stop recording.
 
-- screenshot for a menu, window, hover state or layout.
+- Use screenshot with {} for ordinary requests including viz截图, Vizr 截图 and screenshot. Start with a fresh macOS crosshair unless the user requests region reuse.
+- Use screenshot_window only when explicitly asked for a whole window. Pass the original request in windowRequest.
 - record with waitForTrigger for a live interaction. Explain Control+Option+V before waiting on macOS.
 - video_inspect with videoPath for an existing recording. Start with overview, then frames or compare and a source-pixel region.
 - [Tool reference](https://github.com/yungnici-droid/vizr-mcp#tools)
