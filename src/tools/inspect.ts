@@ -27,7 +27,7 @@ export const inspectSchema = {
 };
 type Params = z.infer<z.ZodObject<typeof inspectSchema>>;
 
-function difference(a: Buffer, b: Buffer, width: number) {
+export function difference(a: Buffer, b: Buffer, width: number, mask?: Buffer) {
   let left = width,
     right = -1,
     top = Infinity,
@@ -40,6 +40,7 @@ function difference(a: Buffer, b: Buffer, width: number) {
       Math.abs(a[i + 2]! - b[i + 2]!) < 24
     )
       continue;
+    if (mask) mask.writeUInt32BE(0xff4a32ff, i);
     const x = (i / 4) % width,
       y = Math.floor(i / 4 / width);
     left = Math.min(x, left);

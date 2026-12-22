@@ -6,6 +6,18 @@ Vizr 让 AI 编程助手能看到你遇到的界面问题。按钮没对齐，�
 
 [安装 Vizr](#安装-vizr) · [查看快捷键](#mac-快捷键) · [逐帧查看录屏](#逐帧查看录屏)
 
+## 让编程助手自己检查界面
+
+> 打开本地测试页，复现下拉菜单展开时的布局跳动。你自己选工具，修好后用相同的窗口尺寸再测一次，给我看前后差异。
+
+助手会根据当前可用的工具选择检查方式。网页优先用 Playwright 查看 DOM、计算样式和元素截图。模拟器优先用控件树和原生截图。检查 Mac 应用时，助手可以直接截取指定窗口，无需你框选或按快捷键。需要点击或输入时，助手可以调用测试脚本或 Computer Use。Vizr 负责采集和对比，操作界面由助手协调。
+
+- **检查布局**。用 `list_windows` 查找目标应用，再用 `capture_window` 截取窗口。把修复前后两张同尺寸的本地图片交给 `compare_captures`，即可查看变化区域和像素数量。其他工具生成的截图也可以用。
+- **检查动画**。用 `start_recording` 指定窗口并取得录制 ID。助手随后操作界面，用 `recording_status` 查询进度，在同一连接中调用 `stop_recording`，再用 `video_inspect` 逐帧回看。默认 30 秒自动停止，最长 600 秒。
+- **检查跨应用操作**。通过 `list_displays` 获取显示器信息。用 `capture_region` 截取指定区域，坐标以该屏幕左上角为原点，单位为逻辑点。仅在明确授权全屏时使用 `capture_screen`。
+
+自动截图需要 macOS 14 或更高版本，自动录屏需要 macOS 15 或更高版本。首次编译需要含 macOS 15 SDK 的 Xcode 命令行工具或更新版本。系统录屏权限和指示保留，图片会返回给助手。可在 MCP 配置的 `env` 中设置 `VIZR_ALLOWED_APPS`，用逗号分隔允许采集的应用标识符，设置后自动采集仅限这些应用的窗口。设置 `VIZR_AGENT_CAPTURE=off` 可关闭自动桌面采集。修改后重新连接。手动截图和录屏不受影响。
+
 ## 截图时会出现哪种光标？
 
 在 Mac 上，说“截图”“viz截图”或“Vizr 截图”，默认会出现十字准星。拖动鼠标选择范围，松开即可截图。即使上次截了整个窗口，这次也会重新选择区域。
@@ -58,18 +70,18 @@ Vizr 在本机处理视频，无需额外的视觉模型或 API Key。编程助�
 
 **选择一种安装方式即可。** 如果编程助手可以联网并修改本机配置，可以直接把下面这段话发给它。
 
-> 请通过 npm 安装 vizr-mcp@0.1.2，参考 https://github.com/yungnici-droid/vizr-mcp 根目录的 .mcp.json 配置 Vizr，保留已有的 MCP 服务。连接后运行 doctor 检查环境，暂时不要截图或录屏。
+> 请通过 npm 安装 vizr-mcp@0.2.0，参考 https://github.com/yungnici-droid/vizr-mcp 根目录的 .mcp.json 配置 Vizr，保留已有的 MCP 服务。连接后运行 doctor 检查环境，暂时不要截图或录屏。
 
 ### Codex
 
 ```sh
-codex mcp add vizr -- npx -y vizr-mcp@0.1.2
+codex mcp add vizr -- npx -y vizr-mcp@0.2.0
 ```
 
 ### Claude Code
 
 ```sh
-claude mcp add --scope user --transport stdio vizr -- npx -y vizr-mcp@0.1.2
+claude mcp add --scope user --transport stdio vizr -- npx -y vizr-mcp@0.2.0
 ```
 
 ### Cursor 和 VS Code
@@ -80,7 +92,7 @@ claude mcp add --scope user --transport stdio vizr -- npx -y vizr-mcp@0.1.2
 
 重新连接客户端，允许它启动 Vizr，然后说“用 Vizr 的 doctor 检查运行环境”。首次启动会下载依赖。在 Mac 上，第一次运行 `doctor` 或选择屏幕区域时，Vizr 会在本机编译选区工具。
 
-以上命令使用 [npm 上的 0.1.2 版本](https://www.npmjs.com/package/vizr-mcp/v/0.1.2)。升级时请更新配置中的版本号。
+以上命令使用 [npm 上的 0.2.0 版本](https://www.npmjs.com/package/vizr-mcp/v/0.2.0)。升级时请更新配置中的版本号。
 
 ### 从源码运行（可选）
 

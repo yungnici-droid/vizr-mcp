@@ -5,7 +5,7 @@
       "command": "npx",
       "args": [
         "-y",
-        "vizr-mcp@0.1.2"
+        "vizr-mcp@0.2.0"
       ]
     }
   }

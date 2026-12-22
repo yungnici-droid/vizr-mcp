@@ -4,6 +4,18 @@
 
 **Select a region, switch apps, then capture when you're ready.** Vizr gives MCP coding agents screenshots, ordered video frames and pixel measurements for UI debugging.
 
+## Let the agent verify a UI fix
+
+> Reproduce the layout shift when the dropdown opens. Choose the tools yourself, fix it, and compare the same viewport before and after.
+
+The host agent chooses among connected tools. Prefer Playwright for DOM, computed styles and element screenshots, or simulator tools for mobile UI trees and images. Use a test script or Computer Use to drive interactions when needed. Vizr can capture a Mac window without a picker, shortcut or focus change.
+
+- Use `list_windows` then `capture_window` with the target app's bundle ID. Pass equal-size local screenshots from any tool to `compare_captures` for a diff mask, changed bounds and pixel count.
+- For motion, call `start_recording` with a window target, perform the interaction, check `recording_status` and call `stop_recording` with the returned ID on the same connection. Review with `video_inspect`. Auto-stop defaults to 30 seconds, maximum 600.
+- For cross-app tasks use `list_displays` and `capture_region` in logical points from the selected display's top left. Reserve `capture_screen` for explicitly authorized full displays.
+
+Automatic screenshots require macOS 14+, recordings macOS 15+, and first compilation requires Command Line Tools with the macOS 15 SDK or newer. System permissions and capture indicators remain active. Images go to the host agent. In the server environment, set `VIZR_ALLOWED_APPS` to comma-separated bundle IDs to restrict automatic capture to those apps' windows, or `VIZR_AGENT_CAPTURE=off` to disable automatic desktop capture. Reconnect after changes. Manual tools remain available.
+
 ## Cross-app capture on macOS
 
 > Vizr, wait while I switch to the browser. I'll open the dropdown and trigger the screenshot.
@@ -46,20 +58,20 @@ Run one command on the computer whose screen you want to inspect. Requires Node.
 **Codex**
 
 ```sh
-codex mcp add vizr -- npx -y vizr-mcp@0.1.2
+codex mcp add vizr -- npx -y vizr-mcp@0.2.0
 ```
 
 **Claude Code**
 
 ```sh
-claude mcp add --scope user --transport stdio vizr -- npx -y vizr-mcp@0.1.2
+claude mcp add --scope user --transport stdio vizr -- npx -y vizr-mcp@0.2.0
 ```
 
 **Cursor and VS Code**
 
 Merge the vizr entry into your workspace [Cursor configuration](.cursor/mcp.json) or [VS Code configuration](.vscode/mcp.json). Claude Code can use the project [.mcp.json](.mcp.json). Preserve other servers and avoid duplicate user and workspace registrations.
 
-Restart or reconnect the client, approve the server and ask it to run `vizr.doctor`. Allow Screen Recording on macOS before capture. If first startup times out, retry after the download finishes. The examples pin [vizr-mcp@0.1.2](https://www.npmjs.com/package/vizr-mcp/v/0.1.2). Update the version to upgrade.
+Restart or reconnect the client, approve the server and ask it to run `vizr.doctor`. Allow Screen Recording on macOS before capture. If first startup times out, retry after the download finishes. The examples pin [vizr-mcp@0.2.0](https://www.npmjs.com/package/vizr-mcp/v/0.2.0). Update the version to upgrade.
 
 The [MCP Registry manifest](server.json) identifies the npm package and stdio transport.
 
