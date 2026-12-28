@@ -1,3 +1,4 @@
+import { publishStatus } from "./status.js";
 import { execFile, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { existsSync, renameSync, rmSync, statSync } from "node:fs";
@@ -68,6 +69,8 @@ interface Job {
   filePath?: string;
   done: Promise<void>;
   stop: () => void;
+  elapsed: () => number;
+  update: (seconds: number) => Promise<void>;
 }
 
 export class AgentRecorder {
@@ -81,12 +84,42 @@ export class AgentRecorder {
     const job = this.job;
     if (id && job?.recordingId !== id)
       throw Error("Unknown recordingId in this connection");
-    if (!job) return { state: "idle" };
-    const { done, stop, ...data } = job;
+    if (!job) return { state: "idle" } as const;
+    const { done, stop, elapsed, update, ...data } = job;
+    const elapsedSeconds = Math.floor(elapsed());
     return {
       ...data,
+      elapsedSeconds,
+      remainingSeconds:
+        job.state === "recording"
+          ? Math.max(0, job.maxDuration - elapsedSeconds)
+          : 0,
       ...(job.filePath ? { nextRecommendedTool: "video_inspect" } : {}),
     };
+  }
+
+  async adjust(id: string, total?: number, add?: number) {
+    const job = this.job;
+    if (!job || job.recordingId !== id || job.state !== "recording")
+      throw Error(
+        "No active recording with this ID. Completed recordings cannot be extended.",
+      );
+    if ((total === undefined) === (add === undefined))
+      throw Error("Choose exactly one of totalSeconds or addSeconds");
+    const seconds = total ?? job.maxDuration + add!;
+    if (
+      !Number.isInteger(seconds) ||
+      seconds < 1 ||
+      seconds > 600 ||
+      (add !== undefined && add <= 0)
+    )
+      throw Error("Use positive whole seconds, maximum total 600");
+    if (seconds <= job.elapsed())
+      throw Error(
+        "Total duration already elapsed. Use stop_recording to finish now.",
+      );
+    await job.update(seconds);
+    return this.status(id);
   }
 
   async start(
@@ -116,15 +149,30 @@ export class AgentRecorder {
     const done = new Promise<void>((resolve) => {
       finish = resolve;
     });
+    let origin: number | undefined, stopped: number | undefined;
+    let pending:
+      | { resolve: () => void; reject: (e: Error) => void; seconds: number }
+      | undefined;
     const job: Job = {
       recordingId,
       state: "starting",
       target,
       maxDuration,
       done,
+      elapsed: () =>
+        origin === undefined
+          ? 0
+          : ((stopped ?? performance.now()) - origin) / 1000,
+      update: (seconds) =>
+        new Promise<void>((resolve, reject) => {
+          if (pending) return reject(Error("A duration update is pending"));
+          pending = { seconds, resolve, reject };
+          child.stdin.write(String(seconds) + "\n");
+        }),
       stop: () => {
         if (job.state === "recording" || job.state === "starting") {
           job.state = "stopping";
+          publishStatus(job);
           child.stdin.end("stop\n");
         }
       },
@@ -146,6 +194,13 @@ export class AgentRecorder {
       error = "Recording did not start";
       child.kill("SIGKILL");
     }, 20000);
+    function armWatchdog() {
+      clearTimeout(deadline);
+      deadline = setTimeout(
+        () => child.kill("SIGKILL"),
+        (job.maxDuration + 12 - job.elapsed()) * 1000,
+      );
+    }
     const lines = createInterface({ input: child.stdout });
     lines.on("line", (line) => {
       try {
@@ -155,12 +210,29 @@ export class AgentRecorder {
           signal?.removeEventListener("abort", abort);
           job.startedAt = Date.now();
           job.state = "recording";
-          clearTimeout(deadline);
-          deadline = setTimeout(
-            () => child.kill("SIGKILL"),
-            (maxDuration + 12) * 1000,
-          );
+          origin = performance.now();
+          armWatchdog();
+          publishStatus(job);
           ready();
+        } else if (
+          event === "adjusted" &&
+          pending &&
+          info.seconds === pending.seconds
+        ) {
+          job.maxDuration = pending.seconds;
+          armWatchdog();
+          publishStatus(job);
+          pending.resolve();
+          pending = undefined;
+        } else if (event === "rejected" && pending) {
+          pending.reject(Error("Requested deadline already elapsed"));
+          pending = undefined;
+        } else if (event === "stopping") {
+          stopped = performance.now();
+          job.state = "stopping";
+          publishStatus(job);
+          clearTimeout(deadline);
+          deadline = setTimeout(() => child.kill("SIGKILL"), 12000);
         } else if (event === "finished") {
           finished = true;
           job.info = { ...job.info, ...info };
@@ -172,6 +244,11 @@ export class AgentRecorder {
     });
     child.once("close", (code) => {
       signal?.removeEventListener("abort", abort);
+      stopped ??= performance.now();
+      pending?.reject(
+        Error("Recording ended before the duration could change"),
+      );
+      pending = undefined;
       clearTimeout(deadline);
       try {
         if (
@@ -197,6 +274,7 @@ export class AgentRecorder {
           /* already removed or inaccessible */
         }
       }
+      publishStatus(job);
       ready();
       finish();
     });

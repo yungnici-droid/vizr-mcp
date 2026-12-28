@@ -119,7 +119,7 @@ function extractFrames(
   const fps = 1000 / intervalMs;
   execFileSync(
     "ffmpeg",
-    ["-i", videoPath, "-vf", `fps=${fps}`, join(outputDir, "frame_%05d.png"), "-y"],
+    ["-protocol_whitelist", "file", "-i", videoPath, "-vf", `fps=${fps}`, join(outputDir, "frame_%05d.png"), "-y"],
     { stdio: "pipe" }
   );
   return readdirSync(outputDir).filter((f) => f.startsWith("frame_")).length;
@@ -354,6 +354,7 @@ function createPreviewVideo(
   execFileSync(
     "ffmpeg",
     [
+      "-protocol_whitelist", "file",
       "-ss",
       window.start.toFixed(3),
       "-i",

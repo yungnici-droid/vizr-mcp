@@ -12,6 +12,7 @@
     "README.md",
     "README.zh-CN.md",
     "LICENSE",
+    "SECURITY.md",
     "server.json"
   ],
   "scripts": {
@@ -41,14 +42,14 @@
   "author": "Vizr contributors",
   "license": "MIT",
   "engines": {
-    "node": ">=18"
+    "node": ">=20.9.0"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.27.1",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "pixelmatch": "^7.1.0",
     "pngjs": "^7.0.0",
-    "sharp": "^0.34.5",
-    "zod": "^4.3.6"
+    "sharp": "^0.35.6",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^25.3.1",

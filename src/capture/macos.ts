@@ -30,6 +30,8 @@ export interface ScreenshotResult {
   filePath: string;
   cancelled: boolean;
   error?: string;
+  selectionMs?: number;
+  firstDrawAtMs?: number;
 }
 
 /**
@@ -67,15 +69,18 @@ export function screenshotMacOS(
       );
       return;
     }
+    const selectionStart = performance.now();
     // Step 1: get region coordinates via vizr-region-select
     execFile(
       regionHelper(),
       controls(options),
       { timeout: 180000 },
-      (error, stdout) => {
+      (error, stdout, stderr) => {
+        const selectionMs = Math.round(performance.now() - selectionStart);
+        const firstDrawAtMs = Number(/VIZR_FIRST_DRAW=(\d+)/.exec(stderr ?? "")?.[1]) || undefined;
         if (error) {
           if ((error as any).code === 1) {
-            resolve({ filePath: "", cancelled: true });
+            resolve({ filePath: "", cancelled: true, selectionMs, firstDrawAtMs });
             return;
           }
           resolve({ filePath: "", cancelled: false, error: error.message });
@@ -107,7 +112,7 @@ export function screenshotMacOS(
               resolve({ filePath: "", cancelled: true });
               return;
             }
-            resolve({ filePath, cancelled: false });
+            resolve({ filePath, cancelled: false, selectionMs, firstDrawAtMs });
           },
         );
       },

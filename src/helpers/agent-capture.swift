@@ -40,6 +40,28 @@ final class Recorder: NSObject, SCRecordingOutputDelegate, SCStreamDelegate {
     var finishing = false
     var info: [String: Any] = [:]
     var limit = 30
+    private var started = DispatchTime.now()
+    private var timer: DispatchWorkItem?
+
+    private func schedule(_ seconds: Int) {
+        timer?.cancel()
+        limit = seconds
+        let task = DispatchWorkItem { [weak self] in self?.stop("timeout") }
+        timer = task
+        DispatchQueue.main.asyncAfter(deadline: started + .seconds(seconds), execute: task)
+    }
+
+    private func command(_ line: String) {
+        guard !finishing else { return }
+        if line == "stop" { stop("stopped"); return }
+        guard let seconds = Int(line), (1...600).contains(seconds),
+              DispatchTime.now() < started + .seconds(min(limit, seconds)) else {
+            send(["event": "rejected"])
+            return
+        }
+        schedule(seconds)
+        send(["event": "adjusted", "seconds": seconds])
+    }
     var reason = "stopped"
 
     func begin(_ filter: SCContentFilter, _ config: SCStreamConfiguration, _ url: URL) async throws {
@@ -57,15 +79,16 @@ final class Recorder: NSObject, SCRecordingOutputDelegate, SCStreamDelegate {
 
     func recordingOutputDidStartRecording(_ recordingOutput: SCRecordingOutput) {
         DispatchQueue.main.async {
+            self.started = .now()
+            self.schedule(self.limit)
             self.info["event"] = "started"
             send(self.info)
             // A closed pipe also stops recording if the MCP host exits unexpectedly.
             DispatchQueue.global().async {
-                let command = readLine()
-                DispatchQueue.main.async { self.stop(command == nil ? "disconnect" : "stopped") }
-            }
-            DispatchQueue.main.asyncAfter(deadline: .now() + Double(self.limit)) {
-                self.stop("timeout")
+                while let line = readLine() {
+                    DispatchQueue.main.async { self.command(line) }
+                }
+                DispatchQueue.main.async { self.stop("disconnect") }
             }
         }
     }
@@ -73,6 +96,8 @@ final class Recorder: NSObject, SCRecordingOutputDelegate, SCStreamDelegate {
     func stop(_ why: String) {
         guard !finishing else { return }
         finishing = true
+        timer?.cancel()
+        send(["event": "stopping"])
         reason = why
         stream?.stopCapture { error in
             if let error = error { fail(error.localizedDescription) }
@@ -100,11 +125,13 @@ func run(_ req: Request) async throws {
     guard CGPreflightScreenCaptureAccess() else {
         fail("Screen Recording permission required. Grant access to the MCP host in System Settings, then reconnect.")
     }
-    let content = try await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: true)
+    // Only search other Spaces for an explicitly targeted app.
+    let includeOtherSpaces = req.bundleId != nil && (req.action == "windows" || req.action == "shot")
+    let content = try await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: !includeOtherSpaces)
     let displays = content.displays
     let windows = content.windows.filter { window in
         guard let app = window.owningApplication, window.windowLayer == 0,
-              window.isOnScreen, !window.frame.isEmpty else { return false }
+              (includeOtherSpaces || window.isOnScreen), !window.frame.isEmpty else { return false }
         return (req.allowedApps?.contains(app.bundleIdentifier) ?? true)
             && (req.bundleId == nil || req.bundleId == app.bundleIdentifier)
     }
@@ -112,7 +139,7 @@ func run(_ req: Request) async throws {
         let rows: [[String: Any]] = windows.map { w in
             ["windowId": w.windowID, "app": w.owningApplication!.applicationName,
              "bundleId": w.owningApplication!.bundleIdentifier, "title": w.title ?? "",
-             "bounds": bounds(w.frame)]
+             "onScreen": w.isOnScreen, "bounds": bounds(w.frame)]
         }
         send(["windows": rows, "units": "global logical points, top-left origin"])
         return
@@ -141,6 +168,7 @@ func run(_ req: Request) async throws {
         config.ignoreShadowsSingleWindow = true
         area = filter.contentRect
         info["windowId"] = id
+        info["app"] = window.owningApplication!.applicationName
         info["bundleId"] = window.owningApplication!.bundleIdentifier
     } else {
         guard req.allowedApps == nil, req.bundleId == nil else { fail("Only window capture allowed") }

@@ -4,17 +4,25 @@
 
 **Select a region, switch apps, then capture when you're ready.** Vizr gives MCP coding agents screenshots, ordered video frames and pixel measurements for UI debugging.
 
+**Privacy** · Captures are saved locally. Your MCP client receives images, video frames and paths and may send them to a remote model. Check the capture scope and client settings before working with sensitive data. [Security and privacy](https://github.com/yungnici-droid/vizr-mcp/blob/main/SECURITY.md)
+
 ## Let the agent verify a UI fix
 
 > Reproduce the layout shift when the dropdown opens. Choose the tools yourself, fix it, and compare the same viewport before and after.
 
 The host agent chooses among connected tools. Prefer Playwright for DOM, computed styles and element screenshots, or simulator tools for mobile UI trees and images. Use a test script or Computer Use to drive interactions when needed. Vizr can capture a Mac window without a picker, shortcut or focus change.
 
-- Use `list_windows` then `capture_window` with the target app's bundle ID. Pass equal-size local screenshots from any tool to `compare_captures` for a diff mask, changed bounds and pixel count.
-- For motion, call `start_recording` with a window target, perform the interaction, check `recording_status` and call `stop_recording` with the returned ID on the same connection. Review with `video_inspect`. Auto-stop defaults to 30 seconds, maximum 600.
+- Call `capture_window` with just the authorized app’s `bundleId` to check up to five windows across Spaces, preferring visible windows and skipping transparent overlays. For a specific document, use `list_windows` and pass its `windowId` to prevent fallback. Uniform images return an error. Pass equal-size local screenshots from any tool to `compare_captures` for a diff mask, changed bounds and pixel count.
+- For motion, call `start_recording` with a window target, perform the interaction, check `recording_status` and call `stop_recording` with the returned ID on the same connection. Review with `video_inspect`. Auto-stop defaults to 30 seconds, maximum 600. During recording, call `adjust_recording` with the same `recordingId` and exactly one of `totalSeconds` (from start) or `addSeconds` (added to the existing limit). The new deadline must be in the future. The stream and file stay the same. Ask `recording_status` for `elapsedSeconds` and `remainingSeconds`. Finished files cannot be extended.
 - For cross-app tasks use `list_displays` and `capture_region` in logical points from the selected display's top left. Reserve `capture_screen` for explicitly authorized full displays.
 
 Automatic screenshots require macOS 14+, recordings macOS 15+, and first compilation requires Command Line Tools with the macOS 15 SDK or newer. System permissions and capture indicators remain active. Images go to the host agent. In the server environment, set `VIZR_ALLOWED_APPS` to comma-separated bundle IDs to restrict automatic capture to those apps' windows, or `VIZR_AGENT_CAPTURE=off` to disable automatic desktop capture. Reconnect after changes. Manual tools remain available.
+
+### Watch the recording timer
+
+In another terminal under the same Mac user, run `node dist/index.js status --watch` from a local build or `vizr-mcp status --watch` after installing this version. It follows the newest active Agent recording or waits for the next one. Elapsed, total and remaining time update when the duration changes. The watcher exits after saving. Ctrl+C ends only the watcher. Omit `--watch` for a snapshot. Interactive recordings are excluded.
+
+Clients that subscribe to MCP progress can pass `watchSeconds` (1–30) to `recording_status` for updates during that request. Display depends on the client.
 
 ## Cross-app capture on macOS
 
@@ -53,7 +61,7 @@ When `videoPath` is omitted, `video_inspect` and `analyze` use the last successf
 
 Ask your agent to **install Vizr MCP from https://github.com/yungnici-droid/vizr-mcp using the pinned configuration and run doctor without capturing the screen**. An agent with setup permissions can read [the machine-readable configuration](.mcp.json). Review the command before approving it.
 
-Run one command on the computer whose screen you want to inspect. Requires Node.js 22 with npx, FFmpeg and ffprobe for video, and Xcode Command Line Tools on macOS. No checkout or TypeScript build needed. The first start downloads dependencies. Doctor or the first region capture builds the macOS selector locally.
+Run one command on the computer whose screen you want to inspect. Requires Node.js 20.9.0+ (22 recommended) with npx, FFmpeg and ffprobe for video, and Xcode Command Line Tools on macOS. No checkout or TypeScript build needed. The first start downloads dependencies. Doctor or the first region capture builds the macOS selector locally.
 
 **Codex**
 
@@ -116,7 +124,7 @@ Use the original video again for a closer look. This request follows a keyboard 
 
 ## Requirements
 
-- Node.js 18 or newer.
+- Node.js 20.9.0 or newer.
 - FFmpeg 6+ recommended, with ffmpeg and ffprobe in `PATH` for recording and analysis.
 - macOS: Xcode Command Line Tools for building the region selector helper.
 - macOS: Screen Recording permission for the terminal or MCP host that launches Vizr.

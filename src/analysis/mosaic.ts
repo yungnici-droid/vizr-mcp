@@ -1,4 +1,4 @@
-import sharp from "sharp";
+import sharp, { type OverlayOptions } from "sharp";
 import { join, dirname, basename, extname } from "path";
 
 export interface MosaicOptions {
@@ -76,7 +76,7 @@ export async function createMosaic(
     const totalWidth = cellWidth * columns + gap;
     const totalHeight = cellHeight * rows + gap;
 
-    const composites: sharp.OverlayOptions[] = [];
+    const composites: OverlayOptions[] = [];
 
     for (let i = 0; i < pageFrames.length; i++) {
       const col = i % columns;
@@ -163,7 +163,7 @@ export async function createComparisonStrip(
 
   const labels = ["Before", "After", "Diff"];
   const paths = [beforePath, afterPath, diffPath];
-  const composites: sharp.OverlayOptions[] = [];
+  const composites: OverlayOptions[] = [];
 
   for (let i = 0; i < 3; i++) {
     const x = gap + i * (thumbWidth + gap);

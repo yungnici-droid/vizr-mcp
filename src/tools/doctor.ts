@@ -151,11 +151,12 @@ export async function handleDoctor(params: DoctorParams = {}): Promise<DoctorRes
     message: `${os} ${release()}${os === "darwin" || os === "win32" ? " is supported." : " is not supported. Vizr currently supports macOS and Windows."}`,
   });
 
-  const nodeMajor = Number.parseInt(process.versions.node.split(".")[0] || "0", 10);
+  const [major, minor] = process.versions.node.split(".").map(Number);
+  const supportedNode = major > 20 || (major === 20 && minor >= 9);
   checks.push({
     name: "Node.js",
-    status: nodeMajor >= 18 ? "ok" : "fail",
-    message: `Node.js ${process.versions.node}${nodeMajor >= 18 ? " satisfies >=18." : " is below the required >=18."}`,
+    status: supportedNode ? "ok" : "fail",
+    message: `Node.js ${process.versions.node}${supportedNode ? " satisfies >=20.9.0." : " is below the required >=20.9.0."}`,
   });
 
   const ffmpegVersion = runVersion("ffmpeg", ["-version"]);

@@ -4,7 +4,7 @@ import { existsSync } from "fs";
 import { ensureDir } from "../config.js";
 
 function timestamp(): string {
-  return new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
+  return new Date().toISOString().replace(/[:.]/g, "-").slice(0, 23);
 }
 
 export interface ScreenshotResult {
@@ -26,8 +26,12 @@ export function screenshotWindows(
   ensureDir(saveDir);
   const name = filename || `vizr-${timestamp()}`;
   const filePath = join(saveDir, `${name}.png`);
+  if (existsSync(filePath)) {
+    return Promise.resolve({filePath:"",cancelled:false,error:"Filename already exists"});
+  }
 
   const psScript = `
+$ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 $screen = [System.Windows.Forms.Screen]::PrimaryScreen
@@ -35,7 +39,9 @@ $bounds = $screen.Bounds
 $bitmap = New-Object System.Drawing.Bitmap($bounds.Width, $bounds.Height)
 $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
 $graphics.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
-$bitmap.Save('${filePath.replace(/'/g, "''")}', [System.Drawing.Imaging.ImageFormat]::Png)
+$stream = [System.IO.File]::Open('${filePath.replace(/'/g, "''")}', [System.IO.FileMode]::CreateNew)
+try { $bitmap.Save($stream, [System.Drawing.Imaging.ImageFormat]::Png) }
+finally { $stream.Dispose() }
 $graphics.Dispose()
 $bitmap.Dispose()
 `;
@@ -43,7 +49,7 @@ $bitmap.Dispose()
   return new Promise((resolve) => {
     execFile(
       "powershell",
-      ["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", psScript],
+      ["-NoProfile", "-NonInteractive", "-Command", psScript],
       { timeout: 15000 },
       (error) => {
         if (error) {
@@ -79,6 +85,9 @@ export function recordWindows(
   ensureDir(saveDir);
   const name = filename || `vizr-rec-${timestamp()}`;
   const filePath = join(saveDir, `${name}.mp4`);
+  if (existsSync(filePath)) {
+    return Promise.resolve({filePath:"",cancelled:false,error:"Filename already exists"});
+  }
 
   return new Promise((resolve) => {
     execFile(
@@ -90,8 +99,8 @@ export function recordWindows(
         "-i", "desktop",
         "-c:v", "libx264",
         "-preset", "ultrafast",
+        "-n",
         filePath,
-        "-y",
       ],
       { timeout: (duration + 10) * 1000 },
       (error) => {

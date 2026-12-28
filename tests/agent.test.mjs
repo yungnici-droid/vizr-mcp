@@ -54,3 +54,57 @@ test("screenshot diff preserves source pixels and highlights changes at threshol
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+import { captureWindow, windowQuality } from "../dist/capture/window.js";
+import { existsSync } from "node:fs";
+test("app screenshot skips transparent overlays across Spaces without broadening target", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "vizr-quality-"));
+  try {
+    const bundleId = "app.test";
+    const calls = [];
+    const run = async (action, target) => {
+      assert.equal(target.bundleId, bundleId);
+      if (action === "windows")
+        return {
+          windows: [0, 1, 2].map((windowId) => ({
+            windowId,
+            bundleId: windowId ? bundleId : "other",
+            bounds: { width: 500, height: 400 },
+            onScreen: false,
+          })),
+        };
+      calls.push(target.windowId);
+      const filePath = join(dir, target.windowId + ".png");
+      await sharp(
+        Buffer.from(
+          [255, 255, 0, 4, 0, 0, 0, 8].map((v, i) =>
+            target.windowId === 2 && i % 4 === 3 ? 255 : v,
+          ),
+        ),
+        { raw: { width: 2, height: 1, channels: 4 } },
+      )
+        .png()
+        .toFile(filePath);
+      return { filePath };
+    };
+    await assert.rejects(captureWindow({}, run), /Provide/);
+    await assert.rejects(
+      captureWindow({ bundleId, windowId: 1 }, run),
+      /transparent/,
+    );
+    assert.deepEqual(calls, [1]);
+    const result = await captureWindow({ bundleId }, run);
+    assert.deepEqual(calls, [1, 1, 2]);
+    assert.equal(result.skippedWindows, 1);
+    assert(!existsSync(join(dir, "1.png")));
+    assert(existsSync(result.filePath));
+    const blank = await sharp({
+      create: { width: 100, height: 100, channels: 3, background: "white" },
+    })
+      .png()
+      .toBuffer();
+    assert.equal((await windowQuality(blank)).reason, "uniform");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

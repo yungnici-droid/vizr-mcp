@@ -28,7 +28,10 @@ export function inspectFrameQuality(framePath: string): {
   darkPixelPercent: number;
   contrast: number;
 } {
-  const image = PNG.sync.read(readFileSync(framePath));
+  return measurePixels(PNG.sync.read(readFileSync(framePath)));
+}
+
+export function measurePixels(image: {width:number;height:number;data:Buffer}) {
   let totalLuminance = 0;
   let totalSquared = 0;
   let darkPixels = 0;
@@ -93,7 +96,10 @@ export function detectCaptureQuality(
 }
 
 export function diagnoseImageFile(imagePath: string): ImageDiagnosis {
-  const frameQuality = inspectFrameQuality(imagePath);
+  return diagnosePixels(inspectFrameQuality(imagePath));
+}
+
+export function diagnosePixels(frameQuality: ReturnType<typeof measurePixels>): ImageDiagnosis {
   const warnings: string[] = [];
 
   if (frameQuality.avgLuminance < 8 && frameQuality.darkPixelPercent > 98) {
@@ -121,7 +127,7 @@ export function getVideoDuration(videoPath: string): number {
   try {
     const result = execFileSync(
       "ffprobe",
-      ["-v", "quiet", "-show_entries", "format=duration", "-of", "csv=p=0", videoPath],
+      ["-protocol_whitelist", "file", "-v", "quiet", "-show_entries", "format=duration", "-of", "csv=p=0", videoPath],
       { encoding: "utf-8" }
     ).trim();
     return Number.parseFloat(result);
@@ -150,6 +156,7 @@ export function diagnoseRecordedVideo(videoPath: string): RecordedVideoDiagnosis
       execFileSync(
         "ffmpeg",
         [
+          "-protocol_whitelist", "file",
           "-ss",
           sampleTimes[i]!.toFixed(3),
           "-i",

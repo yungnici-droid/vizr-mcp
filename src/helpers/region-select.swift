@@ -4,6 +4,7 @@ import Carbon
 // MARK: - Command-line arguments
 
 struct Args {
+    var probeFirstFrame = false
     var wait = false
     var delay = 0
     var region: [Int] = []
@@ -18,6 +19,7 @@ func parseArgs() -> Args {
     var i = 1
     while i < argv.count {
         switch argv[i] {
+        case "--probe-first-frame": args.probeFirstFrame = true
         case "--wait": args.wait = true
         case "--delay":
             i += 1
@@ -48,6 +50,7 @@ let cliArgs = parseArgs()
 class SelectionView: NSView {
     var selectionRect: NSRect?
     var startPoint: NSPoint?
+    private var reportedFirstDraw = false
     var mouseLocation: NSPoint?
     var onSelectionComplete: ((NSRect) -> Void)?
 
@@ -102,6 +105,14 @@ class SelectionView: NSView {
             hLine.line(to: NSPoint(x: bounds.width, y: m.y))
             hLine.lineWidth = 0.5
             hLine.stroke()
+            if !reportedFirstDraw {
+                reportedFirstDraw = true
+                let timestamp = Int64(Date().timeIntervalSince1970 * 1000)
+                fputs("VIZR_FIRST_DRAW=\(timestamp)\n", stderr)
+                if cliArgs.probeFirstFrame {
+                    DispatchQueue.main.async { exit(1) }
+                }
+            }
         }
     }
 
@@ -376,8 +387,13 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             self?.onRegionSelected(rect, screenFrame: frame)
         }
         selectionWindow.contentView = selView
+        // Draw immediately even if the user keeps the mouse still.
+        let pointer = selectionWindow.convertPoint(fromScreen: NSEvent.mouseLocation)
+        selView.mouseLocation = selView.bounds.contains(pointer)
+            ? pointer : NSPoint(x: selView.bounds.midX, y: selView.bounds.midY)
         selectionWindow.makeFirstResponder(selView)
         selectionWindow.makeKeyAndOrderFront(nil)
+        selectionWindow.displayIfNeeded()
 
         // Escape monitors: global (other apps focused) + local (our app focused)
         globalEscMonitor = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { [weak self] event in
