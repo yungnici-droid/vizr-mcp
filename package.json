@@ -54,7 +54,7 @@
   "devDependencies": {
     "@types/node": "^25.3.1",
     "@types/pngjs": "^6.0.5",
-    "typescript": "^5.9.3"
+    "typescript": "^7.1.2"
   },
   "mcpName": "io.github.yungnici-droid/vizr-mcp",
   "homepage": "https://github.com/yungnici-droid/vizr-mcp#readme",
